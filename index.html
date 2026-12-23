@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>空中英語教室 2026 Week 2 (12/14-18) 週考訂正網頁</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --keyword-color: #e74c3c;
+            --collocation-color: #2980b9;
+            --strategy-color: #8e44ad;
+            --vocab-color: #d35400;
+            --success-color: #27ae60;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: #333;
+            line-height: 1.65;
+            padding: 15px;
+            margin: 0;
+            font-size: 16px;
+        }
+        h1, h2 {
+            text-align: center;
+            color: var(--primary-color);
+        }
+        h1 {
+            font-size: 1.4em;
+            margin: 5px 0 12px;
+        }
+        h2 {
+            font-size: 1.18em;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 6px;
+            margin-top: 28px;
+        }
+
+        /* 頂部懸浮單字發音集點卡 */
+        .stamp-card {
+            position: sticky;
+            top: 8px;
+            z-index: 100;
+            background: linear-gradient(135deg, #ffffff 0%, #fef9e7 100%);
+            border: 2px solid #f39c12;
+            border-radius: 12px;
+            padding: 12px 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(243, 156, 18, 0.18);
+        }
+        .stamp-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+            color: #d35400;
+            font-size: 0.95em;
+            margin-bottom: 8px;
+        }
+        .progress-track {
+            width: 100%;
+            height: 10px;
+            background-color: #eee;
+            border-radius: 999px;
+            overflow: hidden;
+            margin-bottom: 6px;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #f39c12, #27ae60);
+            transition: width 0.35s ease;
+        }
+        .stamp-hint {
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        /* 聽力畫底線可點擊發音單字 */
+        .vocab-word {
+            color: var(--vocab-color);
+            font-weight: 700;
+            border-bottom: 2px dashed var(--vocab-color);
+            cursor: pointer;
+            padding: 0 2px;
+            border-radius: 3px;
+            transition: background-color 0.2s, color 0.2s;
+            display: inline-block;
+        }
+        .vocab-word:hover, .vocab-word:active {
+            background-color: rgba(211, 84, 0, 0.14);
+        }
+        .vocab-word.collected {
+            color: var(--success-color);
+            border-bottom: 2px solid var(--success-color);
+            background-color: rgba(39, 174, 96, 0.12);
+        }
+        .vocab-word.collected::after {
+            content: " ✓";
+            font-size: 0.85em;
+        }
+
+        /* 第1-12題重點單字發音集點區 */
+        .vocab-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .vocab-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: center;
+            width: 100%;
+            padding: 10px 12px;
+            border: 1.5px solid #f39c12;
+            border-radius: 10px;
+            background-color: #fffdf7;
+            color: var(--primary-color);
+            font-size: 0.95em;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s ease;
+        }
+        .vocab-btn:active {
+            transform: scale(0.97);
+        }
+        .vocab-btn small {
+            font-weight: 400;
+            font-size: 0.82em;
+            color: #666;
+            margin-top: 3px;
+        }
+        .vocab-btn .q-tag {
+            font-size: 0.72em;
+            color: #d35400;
+            background: rgba(243, 156, 18, 0.15);
+            padding: 1px 6px;
+            border-radius: 999px;
+            margin-bottom: 4px;
+        }
+        .vocab-btn.collected {
+            border-color: var(--success-color);
+            background-color: #eafaf1;
+            color: #1e8449;
+        }
+        .vocab-btn.collected .q-tag {
+            background: rgba(39, 174, 96, 0.18);
+            color: #1e8449;
+        }
+        .vocab-btn.collected .stamp-mark::after {
+            content: " ⭐已集點";
+            color: #27ae60;
+            font-size: 0.8em;
+        }
+        .stamp-summary-box {
+            background-color: #fef9e7;
+            border: 1px dashed #f39c12;
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+            font-size: 0.92em;
+            color: #7d6608;
+        }
+
+        /* 發音提示 Toast */
+        .vocab-toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background-color: #2c3e50;
+            color: #fff;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 0.95em;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.22);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s, transform 0.25s;
+            z-index: 200;
+            max-width: 90vw;
+            text-align: center;
+        }
+        .vocab-toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        details {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 14px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+        details[open] {
+            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+        }
+        summary {
+            font-size: 1.06em;
+            font-weight: 700;
+            color: var(--primary-color);
+            cursor: pointer;
+            outline: none;
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        summary::-webkit-details-marker {
+            display: none;
+        }
+        summary::after {
+            content: "▼";
+            font-size: 0.8em;
+            color: #888;
+            transition: transform 0.3s;
+            flex-shrink: 0;
+        }
+        details[open] summary::after {
+            transform: rotate(180deg);
+        }
+        .content {
+            margin-top: 14px;
+            border-top: 1px solid #eee;
+            padding-top: 14px;
+        }
+        iframe {
+            width: 100%;
+            height: 100px;
+            border: none;
+            border-radius: 8px;
+            background-color: #f9f9f9;
+            margin-bottom: 12px;
+        }
+        .audio-label {
+            font-size: 0.88em;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 4px;
+        }
+        .transcript {
+            background-color: #fafafa;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 14px;
+            font-size: 0.96em;
+            color: #333;
+            border-left: 4px solid #bdc3c7;
+        }
+        .translation {
+            background-color: #f8f9fa;
+            color: #444;
+            font-size: 0.92em;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 14px;
+            border-left: 4px solid #95a5a6;
+        }
+        .analysis {
+            background-color: #eaf2f8;
+            padding: 12px 14px;
+            border-radius: 8px;
+            font-size: 0.95em;
+        }
+        .keyword {
+            color: var(--keyword-color);
+            font-weight: bold;
+            background-color: rgba(231, 76, 60, 0.1);
+            padding: 0 4px;
+            border-radius: 4px;
+        }
+        .collocation {
+            color: var(--collocation-color);
+            font-weight: bold;
+            background-color: rgba(41, 128, 185, 0.1);
+            padding: 0 4px;
+            border-radius: 4px;
+        }
+        .strategy {
+            color: var(--strategy-color);
+            font-weight: bold;
+        }
+        .answer {
+            font-weight: bold;
+            color: var(--success-color);
+            margin-bottom: 10px;
+            font-size: 1.08em;
+        }
+        .blank-item {
+            border-bottom: 1px solid #d0dfe9;
+            padding: 12px 0;
+        }
+        .blank-item:first-child {
+            padding-top: 2px;
+        }
+        .blank-item:last-child {
+            border-bottom: none;
+            padding-bottom: 2px;
+        }
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 16px;
+            font-size: 0.84em;
+        }
+        .legend span {
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: #fff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        }
+
+        /* 閱讀解析鎖定與自動解鎖樣式 */
+        .reading-locked-banner {
+            background-color: #fff3cd;
+            border: 1px solid #ffeeba;
+            color: #856404;
+            padding: 16px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+        .reading-content-locked {
+            display: none;
+        }
+        .reading-unlocked-banner {
+            display: none;
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            padding: 12px 16px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>📘 空中英語教室 2026 Week 2 (12/14–18)<br>中級週考訂正與學測解析</h1>
+
+    <div class="legend">
+        <span><strong class="keyword">紅色</strong>＝答題關鍵字</span>
+        <span><strong class="collocation">藍色</strong>＝重點搭配詞</span>
+        <span><strong style="color:#d35400; border-bottom:2px dashed #d35400;">橘色底線</strong>＝點擊聽發音集點</span>
+    </div>
+
+    <!-- 單字發音集點卡 -->
+    <div class="stamp-card" id="stamp-card">
+        <div class="stamp-header">
+            <span>🔊 聽力單字發音集點卡</span>
+            <span id="stamp-counter">0 / 24</span>
+        </div>
+        <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <div class="stamp-hint" id="stamp-hint">點擊聽力逐字稿中「虛線底線」單字或第 12 題下方單字卡聽發音，集滿 24 點自動解鎖 Part 2 閱讀解析！</div>
+    </div>
+
+    <h2>Part 1 聽力理解 (Listening Section)</h2>
+
+    <!-- 第 1 題 -->
+    <details>
+        <summary>第 1 題：看圖辨義 (Pictures)</summary>
+        <div class="content">
+            <iframe src="https://drive.google.com/file/d/1oYMEW55sE2eMBhPQF_1kD6F-KAR9YICG/preview" allow="autoplay"></iframe>
+            <div class="answer">解答：(B)</div>
+            <div class="transcript">
+                <strong>W:</strong> So today is your <span class="collocation">big day</span>! You'll finally <span class="keyword">fly the Air Force's newest</span> <span class="vocab-word" data-vocab-id="v1" data-word="jet fighter" data-meaning="噴射戰鬥機">jet fighter</span>!<br>
+                <strong>M:</strong> That's right!<br>
+                <strong>W:</strong> Are you feeling a little nervous?<br>
+                <strong>M:</strong> No, just <span class="keyword">excited</span>. I've <span class="vocab-word" data-vocab-id="v2" data-word="undergo" data-meaning="經歷、接受">undergone</span> nearly a year of <span class="collocation">flight training</span>.<br>
+                <strong>W:</strong> So, you must be <span class="collocation">extremely familiar with</span> the jet fighter!<br>
+                <strong>M:</strong> Yeah, all of the aircraft's controls, flight <span class="vocab-word" data-vocab-id="v3" data-word="instrument" data-meaning="儀器、儀表">instruments</span> and weapons systems. I hope everything goes well.<br>
+                <strong>Q:</strong> What is the man excited about doing today?
+            </div>
+            <div class="analysis">
+                <strong>深度解析：</strong><br>
+                • <span class="strategy">關鍵字抓取：</span>女生開頭點出 <span class="keyword">fly the Air Force's newest jet fighter</span>（駕駛空軍最新的噴射戰鬥機），男生接著回應自己並不緊張，而是很興奮（<span class="keyword">just excited</span>），並提到已接受近一年的飛行訓練（<span class="collocation">flight training</span>）。<br>
+                • <span class="strategy">搭配詞筆記：</span><span class="collocation">undergo training</span>（接受訓練）、<span class="collocation">be familiar with</span>（熟悉…）、<span class="collocation">big day</span>（重要的日子）。
+            </div>
+        </div>
+    </details>
+
+    <!-- 第 2 題 -->
+    <details>
+        <summary>第 2 題：看圖辨義－多選兩題 (Pictures)</summary>
+        <div class="content">
+            <iframe src="https://drive.google.com/file/d/1bMKXQjs_M8By5kyUK9XGgYqOS3SDPL8x/preview" allow="autoplay"></iframe>
+            <div class="answer">解答：(A) (C)</div>
+            <div class="transcript">
+                <strong>Q:</strong> What does this picture show?<br>
+                <strong>(A)</strong> <span class="vocab-word" data-vocab-id="v4" data-word="multiple" data-meaning="多個的、多樣的">Multiple</span> <span class="keyword">actors performing a play</span>.<br>
+                <strong>(B)</strong> Workers are <span class="collocation">setting up</span> the stage.<br>
+                <strong>(C)</strong> An <span class="vocab-word" data-vocab-id="v5" data-word="audience" data-meaning="觀眾">audience</span> <span class="keyword">seated in a theater</span>.<br>
+                <strong>(D)</strong> A concert band on a big stage.
+            </div>
+            <div class="analysis">
+                <strong>深度解析：</strong><br>
+                • <span class="strategy">看圖細節推論：</span>圖片中舞台上有五名穿著古裝（莎士比亞劇服、手持骷髏頭）的演員正在演戲，符合 (A) <span class="keyword">Multiple actors performing a play</span>；台下則有觀眾坐著觀賞，符合 (C) <span class="keyword">An audience seated in a theater</span>。<br>
+                • <span class="strategy">干擾項排除：</span>(B) 工人正在搭舞台（<span class="collocation">set up the stage</span>）與 (D) 樂團演奏（concert band）皆與畫面不符。
+            </div>
+        </div>
+    </details>
+
+    <!-- 第 3 題 -->
+    <details>
+        <summary>第 3 題：最佳回應句 (Best Response)</summary>
+        <div class="content">
+            <iframe src="https://drive.google.com/file/d/1Env76MEsEs_v1kIzuX7Kwy1rkaumP-f9/preview" allow="autoplay"></iframe>
+            <div class="answer">解答：(D)</div>
+            <div class="transcript">
+                <strong>Q:</strong> <span class="keyword">How long</span> did your <span class="vocab-word" data-vocab-id="v6" data-word="appointment" data-meaning="預約、約診">appointment</span> with your <span class="vocab-word" data-vocab-id="v7" data-word="dermatologist" data-meaning="皮膚科醫生">dermatologist</span> <span class="keyword">last</span>?<br>
+                <strong>(A)</strong> At two thirty.<br>
+                <strong>(B)</strong> In Room 918.<br>
+                <strong>(C)</strong> About two blocks.<br>
+                <strong>(D)</strong> <span class="keyword">Just half an hour.</span>
+            </div>
+            <div class="analysis">
+                <strong>深度解析：</strong><br>
+                • <span class="strategy">疑問詞對應：</span>問句核心為 <span class="keyword">How long ... last</span>（持續多久），必須回答「一段時間」，故選 (D) <span class="keyword">Just half an hour</span>（只有半小時）。<br>
+                • <span class="strategy">干擾項辨析：</span>(A) 回答時間點（When）、(B) 回答地點（Where）、(C) 回答距離（How far）。<br>
+                • <span class="strategy">搭配詞筆記：</span><span class="collocation">an appointment with sb.</span>（與某人的預約／看診）。
+            </div>
+        </div>
+    </details>
+
+    <!-- 第 4 題 -->
+    <details>
+        <summary>第 4 題：最佳回應句 (Best Response)</summary>
+        <div class="content">
+            <iframe src="https://drive.google.com/file/d/1Iju563Wxw-PElWiktKDnbA-OnrW0FsDz/preview" allow="autoplay"></iframe>
+            <div class="answer">解答：(B)</div>
+            <div class="transcript">
+                <strong>Q:</strong> I need to know <span class="keyword">where</span> I can <span class="vocab-word" data-vocab-id="v8" data-word="purchase" data-meaning="購買">purchase</span> a <span class="vocab-word" data-vocab-id="v9" data-word="remedy" data-meaning="療法、藥方">remedy</span> <span class="collocation">for</span> <span class="vocab-word" data-vocab-id="v10" data-word="acne" data-meaning="青春痘、粉刺">acne</span>.<br>
+                <strong>(A)</strong> I saw your reaction to the news.<br>
+                <strong>(B)</strong> <span class="keyword">Try the drugstore on River Road.</span><br>
+                <strong>(C)</strong> I'm happy to mail them to you.<br>
+                <strong>(D)</strong> Show me where you found it.
+            </div>
+            <div class="analysis">
+                <strong>深度解析：</strong><br>
+                • <span class="strategy">關鍵字與場景推論：</span>說話者想知道「去哪裡買治療青春痘的藥」（<span class="keyword">where ... purchase a remedy for acne</span>），最合理的回應是推薦購買藥品的地點，即 (B) <span class="keyword">drugstore</span>（藥妝店／藥局）。<br>
+                • <span class="strategy">搭配詞筆記：</span><span class="collocation">a remedy for + 疾病</span>（治療…的藥方／療法）。
+            </div>
+        </div>
+    </details>
+
+    <!-- 第 5 題 -->
+    <details>
+        <summary>第 5 題：最佳回應句 (Best Response)</summary>
+        <div class="content">
+            <iframe src="https://drive.google.com/file/d/1le4kZL795Hv5EJ0iTwTfwk8Sf7CCgsQa/preview" allow="autoplay"></iframe>
+            <div class="answer">解答：(C)</div>
+            <div class="transcript">
+                <strong>Q:</strong> <span class="keyword">Which</span> <span class="vocab-word" data-vocab-id="v11" data-word="genre" data-meaning="類型、體裁">genres</span> <span class="collocation">of film</span> interest you the most when you have <span class="collocation">free time</span>?<br>
+                <strong>(A)</strong> Either red or blue.<br>
+                <strong>(B)</strong> For social studies.<br>
+                <strong>(C)</strong> <span class="keyword">Action and comedy.</span><br>
+                <strong>(D)</strong> Within one month.
+            </div>
+            <div class="analysis">
+                <strong>深度解析：</strong><br>
+                • <span class="strategy">核心單字解題：</span>抓到關鍵字 <span class="keyword">genres of film</span>（電影類型），即可迅速對應到選項 (C) <span class="keyword">Action and comedy</span>（動作片與喜劇片）。<br>
+                • <span class="strategy">干擾項排除：</span>(A) 顏色、(B) 學科、(D) 時間期限，皆不符電影類型的語意。
+            </div>
+        </div>
+    </details>
+
+    <!-- 第 6 題 -->
+    <details>
+        <summary>第 6 題：簡短會話 (Short Conversation)</summary>
+        <div class="content">
+            <iframe src="https://drive.google.com/file/d/12FbOoB3aktAgwJ78WWQMYHPCDs1NfSTb/preview" allow="autoplay"></iframe>
+            <div class="answer">解答：(C)</div>
+            <div class="transcript">
+                <strong>W:</strong> This sure is a big church. What's your job here?<br>
+                <strong>M:</strong> I'm mainly <span class="collocation">in charge of</span> the <span class="vocab-word" data-vocab-id="v12" data-word="choir" data-meaning="合唱團">choirs</span>. We have several different choirs for youth and adults. I organize them, <span class="keyword">choose songs</span> for them, <span class="vocab-word" data-vocab-id="v13" data-word="rehearse" data-meaning="排練、彩排">rehearse</span> them and lead them during church services.<br>
+                <strong>W:</strong> That's a big responsibility.<br>
+                <strong>M:</strong> We also have a wonderful <span class="keyword">organ</span>. I <span class="keyword">play it</span> on Sunday mornings and also <span class="collocation">give lessons on</span> it to some of our youth.<br>
+                <strong>W:</strong> How often?<br>
+                <strong>M:</strong> Almost every day.<br>
+                <strong>Q:</strong> Who is the woman most likely talking to?<br>
+                <strong>(A)</strong> A civil engineer. &nbsp; <strong>(B)</strong> A financial adviser. &nbsp; <strong>(C)</strong> <span class="keyword">A music director.</span> &nbsp; <strong>(D)</strong> A contract lawyer.
+            </div>
+            <div class="analysis">
+                <strong>深度解析：</strong><br>
+                • <span class="strategy">職業推論與關鍵字串聯：</span>男生負責教會的合唱團（<span class="keyword">choirs</span>）、選曲（<span class="keyword">choose songs</span>）、排練（<span class="keyword">rehearse</span>），還彈奏管風琴（<span class="keyword">organ</span>）並授課，由此推知其職業為 (C) <span class="keyword">A music director</span>（音樂總監）。<br>
+                • <span class="strategy">搭配詞筆記：</span><span class="collocation">be in charge of</span>（負責…）、<span class="collocation">give lessons on</span>（教授…課程）。
+            </div>
+        </div>
+    </details>
+
+    <!-- 第 7 題 -->
+    <details>
+        <summary>第 7 題：簡短會話 (Short Conversation)</summary>
+        <div class="content">
+            <iframe src="https://drive.google.com/file/d/1Aq03t4jltP9I0YKsfstHl-agqsf-iFqy/preview" allow="autoplay"></iframe>
+            <div class="answer">解答：(A)</div>
+            <div class="transcript">
+                <strong>M:</strong> Do you have any <span class="vocab-word" data-vocab-id="v14" data-word="sibling" data-meaning="兄弟姊妹">siblings</span>?<br>
+                <strong>W:</strong> Yes, several. Here's a photo of me with my <span class="keyword">oldest sibling</span>. <span class="keyword">His</span> name is Eric.<br>
+                <strong>M:</strong> Why is he holding that fishing <span class="vocab-word" data-vocab-id="v15" data-word="gear" data-meaning="裝備、用具">gear</span>? Is he a fisherman?<br>
+                <strong>W:</strong> No, he isn't. But he loves to fish. In fact, he was fishing just before the photo was taken.<br>
+                <strong>M:</strong> Do you ever fish with him?<br>
+                <strong>W:</strong> <span class="collocation">Once in a while</span>. I've learned a lot from him.<br>
+                <strong>Q:</strong> Who is the woman telling the man about?<br>
+                <strong>(A)</strong> <span class="keyword">Her brother.</span> &nbsp; <strong>(B)</strong> Her father. &nbsp; <strong>(C)</strong> Her uncle. &nbsp; <strong>(D)</strong> Her teacher.
+            </div>
+            <div class="analysis">
+                <strong>深度解析：</strong><br>
+                • <span class="strategy">同義字替換與性別推論：</span><span class="keyword">sibling</span> 意指「兄弟姊妹」，女生接著說 <span class="keyword">my oldest sibling. His name is Eric</span>，由男性代名詞 <span class="keyword">His</span> 可知 Eric 是她的哥哥，對應 (A) <span class="keyword">Her brother</span>。<br>
+                • <span class="strategy">搭配詞筆記：</span><span class="collocation">once in a while</span>（偶爾）、<span class="collocation">fishing gear</span>（釣魚裝備）。
+            </div>
+        </div>
+    </details>
+
+    <!-- 第 8 題 -->
+    <details>
+        <summary>第 8 題：簡短會話 (Short Conversation)</summary>
+        <div class="content">
+            <iframe src="https://drive.google.com/file/d/1T15e9OTJ1hVVRNzn8OmTIQGjtHuEcFLA/preview" allow="autoplay"></iframe>
+            <div class="answer">解答：(B)</div>
+            <div class="transcript">
+                <strong>W:</strong> I hate one thing about this supermarket.<br>
+                <strong>M:</strong> What's that?<br>
+                <strong>W:</strong> <span class="vocab-word" data-vocab-id="v16" data-word="essential" data-meaning="必需的、基本的">Essential</span> items like <span class="keyword">milk</span>, eggs and toilet paper are all <span class="keyword">at the back of the store</span>. Why are they there?<br>
+                <strong>M:</strong> So that customers have to <span class="collocation">walk past</span> all the other items to get to them. It's a <span class="vocab-word" data-vocab-id="v17" data-word="gimmick" data-meaning="噱頭、花招">gimmick</span> <span class="collocation">designed to</span> increase sales.<br>
+                <strong>W:</strong> I <span class="keyword">hate having to walk all the way back there</span> just to get milk.<br>
+                <strong>M:</strong> So do I. But we <span class="collocation">have no choice</span>.<br>
+                <strong>Q:</strong> What does the woman imply about the milk?<br>
+                <strong>(A)</strong> It doesn't seem fresh. &nbsp; <strong>(B)</strong> <span class="keyword">It is hard to get.</span> &nbsp; <strong>(C)</strong> It contains protein. &nbsp; <strong>(D)</strong> It isn't affordable.
+            </div>
+            <div class="analysis">
+                <strong>深度解析：</strong><br>
+                • <span class="strategy">語氣推論與換句話說：</span>女生抱怨牛奶放在商店最深處（<span class="keyword">at the back of the store</span>），必須走很長一段路才能拿到（<span class="keyword">hate having to walk all the way back there just to get milk</span>），言下之意就是「拿取很不方便／很難拿到」，對應 (B) <span class="keyword">It is hard to get</span>。<br>
+                • <span class="strategy">搭配詞筆記：</span><span class="collocation">be designed to + V</span>（被設計用來…）、<span class="collocation">have no choice</span>（別無選擇）。
+            </div>
+        </div>
+    </details>
+
+    <!-- 題組 第 9-12 題 -->
+    <details>
+        <summary>題組 第 9–12 題：長篇聽解 (Long Talk－銀耳／雪耳)</summary>
+        <div class="content">
+            <div class="audio-label">🎧 第 9 題音檔：</div>
+            <iframe src="https://drive.google.com/file/d/1us0W2Uw7wdfhzIzfDgssNQR7-FNXWf6V/preview" allow="autoplay"></iframe>
+            <div class="audio-label">🎧 第 10 題音檔：</div>
+            <iframe src="https://drive.google.com/file/d/1QfmL9JG2zG-0ccGHD77eUg90huAKdc1t/preview" allow="autoplay"></iframe>
+            <div class="audio-label">🎧 第 11 題音檔：</div>
+            <iframe src="https://drive.google.com/file/d/14bDHcv0iL06RocyIIZKLKTuDQALRIUOZ/preview" allow="autoplay"></iframe>
+            <div class="audio-label">🎧 第 12 題音檔：</div>
+            <iframe src="https://drive.google.com/file/d/1yqYa6hNfVs_8ijG4IoKNMabqD4sPUank/preview" allow="autoplay"></iframe>
+
+            <div class="answer">解答：9.(A) ｜ 10.(D) ｜ 11.(B) ｜ 12.(A)</div>
+
+            <div class="transcript">
+                A type of mushroom called the snow mushroom has long been used by women to <span class="keyword">keep their skin soft and</span> <span class="vocab-word" data-vocab-id="v18" data-word="moist" data-meaning="濕潤的、潮濕的">moist</span>. Perhaps the most famous of them was Yang Guifei, a beautiful woman who lived 1,300 years ago during China's Tang dynasty. Legends say that she used snow mushrooms and <span class="collocation">credited them with</span> keeping her skin beautiful. Nowadays, snow mushrooms are still used as essential <span class="vocab-word" data-vocab-id="v19" data-word="ingredient" data-meaning="成分、原料">ingredients</span> in many skincare products. The main reason for the popularity of snow mushrooms is the fact that they can <span class="collocation">hold up to</span> 500 times their weight in water. As a result, skin creams made with snow mushrooms are able to enter skin <span class="vocab-word" data-vocab-id="v20" data-word="pore" data-meaning="毛孔">pores</span> and deliver moisture to underlying skin layers. This action <span class="keyword">strengthens the skin</span> <span class="vocab-word" data-vocab-id="v21" data-word="barrier" data-meaning="屏障、障礙">barrier</span>, which <span class="collocation">in turn</span> <span class="keyword">provides a strong defense against dirt, dust and air pollution</span>. Products made with snow mushrooms can also make dark spots on skin lighter and reduce redness. Snow mushrooms <span class="keyword">grow naturally in the wild on the branches of certain trees</span>. To supply skincare product manufacturers, farmers in China grow snow mushrooms in <span class="vocab-word" data-vocab-id="v23" data-word="greenhouse" data-meaning="溫室">greenhouse</span> <span class="vocab-word" data-vocab-id="v24" data-word="facility" data-meaning="設施、場所">facilities</span>, not in forests. If you visit such a greenhouse, you'll find <span class="keyword">rows of snow mushrooms on shelves, each mushroom looking like a lovely ball of snow</span>.<br><br>
+                <strong>Q9:</strong> According to the article, what have snow mushrooms done for women's skin?<br>
+                (A) <span class="keyword">Kept it moist.</span> &nbsp; (B) Made it sensitive. &nbsp; (C) Kept it elastic. &nbsp; (D) Made it darker.<br><br>
+                <strong>Q10:</strong> What does the speaker explain about the skin creams?<br>
+                (A) What danger they pose. &nbsp; (B) How much they cost. &nbsp; (C) Where they're often sold. &nbsp; (D) <span class="keyword">Why they're protective.</span><br><br>
+                <strong>Q11:</strong> According to the article, where do snow mushrooms grow in the wild?<br>
+                (A) On tree trunks. &nbsp; (B) <span class="keyword">On tree</span> <span class="vocab-word" data-vocab-id="v22" data-word="limb" data-meaning="大樹枝、肢體">limbs</span>. &nbsp; (C) On tree leaves. &nbsp; (D) On tree roots.<br><br>
+                <strong>Q12:</strong> According to the talk, what will you see when visiting a modern snow mushroom farm? (看圖選 A)
+            </div>
+
+            <div class="translation">
+                <strong>【中文翻譯】</strong><br>
+                一種名為「銀耳（雪耳）」的菇類長久以來一直被女性用來保持肌膚柔嫩與濕潤。其中最著名的莫過於楊貴妃，她是 1,300 年前中國唐朝的美女。傳說她曾使用銀耳，並將自己美麗的肌膚歸功於它。如今，銀耳仍是許多保養品中的重要成分。銀耳受歡迎的主要原因在於它能鎖住高達自身重量 500 倍的水分。因此，以銀耳製成的護膚霜能夠進入毛孔，並將水分輸送到深層肌膚。這個作用能強化肌膚屏障，進而提供強大的防禦力，抵禦髒污、灰塵與空氣污染。銀耳製品也能淡化肌膚黑斑並減少泛紅。在野外，銀耳自然生長於特定樹木的樹枝上。為了供應保養品製造商，中國農民在溫室設施而非森林中種植銀耳。如果你造訪這樣的溫室，你會看到架子上一排排的銀耳，每一朵看起來都像可愛的小雪球。
+            </div>
+
+            <div class="analysis">
+                <strong>深度解析：</strong><br>
+                <div class="blank-item">
+                    <strong>第 9 題 解答：(A) Kept it moist.</strong><br>
+                    • <span class="strategy">關鍵字抓取：</span>文章第一句直接點出 <span class="keyword">keep their skin soft and moist</span>，對應 (A)。
+                </div>
+                <div class="blank-item">
+                    <strong>第 10 題 解答：(D) Why they're protective.</strong><br>
+                    • <span class="strategy">同義字替換：</span>原文說明護膚霜能深入毛孔補水，進而強化屏障並「提供對抗髒污與空污的強大防禦」（<span class="keyword">provides a strong defense against dirt, dust and air pollution</span>），其中 <span class="keyword">defense</span>（防禦）即同義替換為選項的 <span class="keyword">protective</span>（具保護性的）。
+                </div>
+                <div class="blank-item">
+                    <strong>第 11 題 解答：(B) On tree limbs.</strong><br>
+                    • <span class="strategy">高頻同義字替換：</span>原文說野生銀耳長在樹枝上（<span class="keyword">on the branches of certain trees</span>），選項將 <span class="keyword">branches</span> 替換為同義字 <span class="keyword">limbs</span>（大樹枝）。其他選項：trunk（樹幹）、leaf（樹葉）、root（樹根）。
+                </div>
+                <div class="blank-item">
+                    <strong>第 12 題 解答：(A)</strong><br>
+                    • <span class="strategy">細節畫面定位：</span>結尾提到現代農民在溫室（<span class="keyword">greenhouse</span>）的層架上種植銀耳，呈現一排排如雪球般的模樣（<span class="keyword">rows of snow mushrooms on shelves, looking like a lovely ball of snow</span>），完全符合圖片 (A)。
+                </div>
+            </div>
+        </div>
+    </details>
+
+    <!-- 聽力最後一題後方：第 1-12 題解題重點單字表與發音集點區 -->
+    <details open>
+        <summary>🌟 第 1–12 題聽力解題重點單字＆發音集點卡</summary>
+        <div class="content">
+            <div class="stamp-summary-box">
+                📌 <strong>集點任務說明：</strong>點擊下方任一單字卡即可聆聽標準美式發音並獲得 <strong>1 點</strong>（與上方逐字稿虛線單字同步計算）。目前進度：<strong id="card-stamp-status">0 / 24</strong> 點！
+            </div>
+            <div class="vocab-grid">
+                <button type="button" class="vocab-btn" data-vocab-id="v1" data-word="jet fighter" data-meaning="噴射戰鬥機"><span class="q-tag">Q1</span><span class="stamp-mark">🔊 jet fighter</span><small>n. 噴射戰鬥機</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v2" data-word="undergo" data-meaning="經歷、接受"><span class="q-tag">Q1</span><span class="stamp-mark">🔊 undergo</span><small>v. 經歷、接受</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v3" data-word="instrument" data-meaning="儀器、儀表"><span class="q-tag">Q1</span><span class="stamp-mark">🔊 instrument</span><small>n. 儀器、儀表</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v4" data-word="multiple" data-meaning="多個的、多樣的"><span class="q-tag">Q2</span><span class="stamp-mark">🔊 multiple</span><small>adj. 多個的</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v5" data-word="audience" data-meaning="觀眾"><span class="q-tag">Q2</span><span class="stamp-mark">🔊 audience</span><small>n. 觀眾</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v6" data-word="appointment" data-meaning="預約、約診"><span class="q-tag">Q3</span><span class="stamp-mark">🔊 appointment</span><small>n. 預約、約診</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v7" data-word="dermatologist" data-meaning="皮膚科醫生"><span class="q-tag">Q3</span><span class="stamp-mark">🔊 dermatologist</span><small>n. 皮膚科醫生</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v8" data-word="purchase" data-meaning="購買"><span class="q-tag">Q4</span><span class="stamp-mark">🔊 purchase</span><small>v. 購買</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v9" data-word="remedy" data-meaning="療法、藥方"><span class="q-tag">Q4</span><span class="stamp-mark">🔊 remedy</span><small>n. 療法、藥方</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v10" data-word="acne" data-meaning="青春痘、粉刺"><span class="q-tag">Q4</span><span class="stamp-mark">🔊 acne</span><small>n. 青春痘、粉刺</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v11" data-word="genre" data-meaning="類型、體裁"><span class="q-tag">Q5</span><span class="stamp-mark">🔊 genre</span><small>n. 類型、體裁</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v12" data-word="choir" data-meaning="合唱團"><span class="q-tag">Q6</span><span class="stamp-mark">🔊 choir</span><small>n. 合唱團</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v13" data-word="rehearse" data-meaning="排練、彩排"><span class="q-tag">Q6</span><span class="stamp-mark">🔊 rehearse</span><small>v. 排練、彩排</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v14" data-word="sibling" data-meaning="兄弟姊妹"><span class="q-tag">Q7</span><span class="stamp-mark">🔊 sibling</span><small>n. 兄弟姊妹</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v15" data-word="gear" data-meaning="裝備、用具"><span class="q-tag">Q7</span><span class="stamp-mark">🔊 gear</span><small>n. 裝備、用具</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v16" data-word="essential" data-meaning="必需的、基本的"><span class="q-tag">Q8</span><span class="stamp-mark">🔊 essential</span><small>adj. 必需的</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v17" data-word="gimmick" data-meaning="噱頭、花招"><span class="q-tag">Q8</span><span class="stamp-mark">🔊 gimmick</span><small>n. 噱頭、花招</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v18" data-word="moist" data-meaning="濕潤的、潮濕的"><span class="q-tag">Q9-12</span><span class="stamp-mark">🔊 moist</span><small>adj. 濕潤的</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v19" data-word="ingredient" data-meaning="成分、原料"><span class="q-tag">Q9-12</span><span class="stamp-mark">🔊 ingredient</span><small>n. 成分、原料</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v20" data-word="pore" data-meaning="毛孔"><span class="q-tag">Q9-12</span><span class="stamp-mark">🔊 pore</span><small>n. 毛孔</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v21" data-word="barrier" data-meaning="屏障、障礙"><span class="q-tag">Q9-12</span><span class="stamp-mark">🔊 barrier</span><small>n. 屏障、障礙</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v22" data-word="limb" data-meaning="大樹枝、肢體"><span class="q-tag">Q9-12</span><span class="stamp-mark">🔊 limb</span><small>n. 大樹枝</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v23" data-word="greenhouse" data-meaning="溫室"><span class="q-tag">Q9-12</span><span class="stamp-mark">🔊 greenhouse</span><small>n. 溫室</small></button>
+                <button type="button" class="vocab-btn" data-vocab-id="v24" data-word="facility" data-meaning="設施、場所"><span class="q-tag">Q9-12</span><span class="stamp-mark">🔊 facility</span><small>n. 設施、場所</small></button>
+            </div>
+        </div>
+    </details>
+
+    <h2>Part 2 閱讀解析 (Reading Section)</h2>
+
+    <div class="reading-locked-banner" id="reading-locked-banner">
+        🔒 閱讀解析目前鎖定中！請先完成上方聽力 24 個重點單字發音集點（還差 <span id="remaining-count">24</span> 個）。
+    </div>
+    <div class="reading-unlocked-banner" id="reading-unlocked-banner">
+        🎉 恭喜集滿 24 個聽力單字發音！Part 2 閱讀解析已自動解鎖！
+    </div>
+
+    <div id="reading-section-wrapper" class="reading-content-locked">
+
+        <!-- I. 詞彙題 Q1-5 -->
+        <details>
+            <summary>I. 詞彙題 Vocabulary (第 1–5 題)</summary>
+            <div class="content">
+                <div class="analysis">
+                    <div class="blank-item">
+                        <strong>1. 解答：(C) referred</strong><br>
+                        題目：New York City is often <span class="collocation">referred to as</span> <span class="keyword">the Big Apple</span> by reporters when they talk about it.<br>
+                        <span class="strategy">學測考點與解題策略：</span>本題考高頻動詞片語搭配！看到空格後方緊接 <span class="collocation">to as</span>，立刻聯想被動句型 <span class="collocation">be referred to as + 名詞</span>（被稱為…），與紐約市暱稱「大蘋果」語意完全吻合。<br>
+                        干擾項：(A) defeated 打敗 (B) frustrated 使沮喪 (D) explored 探索。
+                    </div>
+                    <div class="blank-item">
+                        <strong>2. 解答：(B) evaluation</strong><br>
+                        題目：A <span class="collocation">thorough</span> <span class="keyword">evaluation</span> of the actor's <span class="keyword">health</span> revealed that he had <span class="keyword">recovered from his illness</span>.<br>
+                        <span class="strategy">學測考點與解題策略：</span>由後方線索「顯示他已從疾病中康復（<span class="keyword">revealed that he had recovered</span>）」推論，主詞必為「徹底的健康檢查／評估」，故選 <span class="keyword">evaluation</span>（評估）。<span class="collocation">a thorough evaluation of</span> 為常見搭配詞。<br>
+                        干擾項：(A) resistance 抵抗力 (C) sensitivity 敏感度 (D) percentage 百分比。
+                    </div>
+                    <div class="blank-item">
+                        <strong>3. 解答：(D) choir</strong><br>
+                        題目：This <span class="keyword">beautiful tune</span> has been <span class="keyword">sung by</span> our school's <span class="keyword">choir</span> at several school events before.<br>
+                        <span class="strategy">學測考點與解題策略：</span>抓緊動作線索 <span class="keyword">sung by</span>（被…演唱）與主詞 <span class="keyword">beautiful tune</span>（優美曲調），能「演唱」歌曲的學校社團唯一合理答案為 <span class="keyword">choir</span>（合唱團）。<br>
+                        干擾項：(A) genre 類型 (B) relief 寬慰 (C) pasta 義大利麵。
+                    </div>
+                    <div class="blank-item">
+                        <strong>4. 解答：(C) plot</strong><br>
+                        題目：I like the <span class="keyword">novel's</span> <span class="keyword">plot</span>, which <span class="keyword">begins with the discovery</span> of a painting hidden in an old house.<br>
+                        <span class="strategy">學測考點與解題策略：</span>關係子句說明「以在老房子裡發現一幅畫作作為開端」，這正是描述小說的「情節」（<span class="keyword">plot</span>）。看到 <span class="keyword">novel / movie / story</span> 時要優先想到 <span class="collocation">plot</span>。<br>
+                        干擾項：(A) jewel 珠寶 (B) sibling 兄弟姊妹 (D) meter 公尺／儀表。
+                    </div>
+                    <div class="blank-item">
+                        <strong>5. 解答：(A) similarity</strong><br>
+                        題目：The biggest <span class="keyword">similarity</span> <span class="collocation">between</span> those <span class="keyword">two athletes</span> is their remarkable <span class="collocation">talent for</span> scoring goals.<br>
+                        <span class="strategy">學測考點與解題策略：</span>空格後方有介系詞 <span class="collocation">between those two athletes</span>，且後方指出兩人「共同具備傑出的進球天賦」，考驗名詞與介系詞搭配 <span class="collocation">similarity between A and B</span>（A 與 B 之間的相似之處）。<br>
+                        干擾項：(B) merchant 商人 (C) violation 違規 (D) hormone 荷爾蒙。
+                    </div>
+                </div>
+            </div>
+        </details>
+
+        <!-- II. 綜合測驗 Q6-10 -->
+        <details>
+            <summary>II. 綜合測驗 Cloze Test (第 6–10 題－青少年保養指南)</summary>
+            <div class="content">
+                <div class="transcript">
+                    <strong>【文章主旨】</strong>皮膚保養專家指出，青少年不需要複雜的 12 步驟保養，只要掌握溫和洗臉、早晚保濕、每天防曬及切勿帶妝睡覺等簡單原則，就能有效預防青春痘。
+                </div>
+                <div class="analysis">
+                    <div class="blank-item">
+                        <strong>6. 解答：(B) routine</strong><br>
+                        線索：teenagers don't need to <span class="keyword">complicate their skincare with a 12-step system</span>. For them, <span class="collocation">the simpler</span> the skincare <span class="keyword">routine</span>, <span class="collocation">the better</span>.<br>
+                        <span class="strategy">學測考點與解題策略：</span>前句提到「12 步驟系統（12-step system）」，此處換句話說指「日常保養程序」，固定搭配為 <span class="collocation">skincare routine</span>。文法同時考 <span class="collocation">the + 比較級, the + 比較級</span>（越…越…）。<br>
+                        干擾項：(A) melody 旋律 (C) district 區域 (D) refusal 拒絕。
+                    </div>
+                    <div class="blank-item">
+                        <strong>7. 解答：(D) recommend</strong><br>
+                        線索：Many doctors <span class="keyword">recommend</span> <span class="collocation">that teens (should) wash</span> their faces twice a day with a gentle skin-cleaning product.<br>
+                        <span class="strategy">學測考點與解題策略：</span>除了語意「醫師建議」之外，可留意後方子句主詞為單數或複數時搭配「原形動詞」的<span class="collocation">建議動詞假設語氣（recommend that S + (should) + V）</span>，這也是學測克漏字常考句構。<br>
+                        干擾項：(A) discourage 勸阻 (B) embarrass 使尷尬 (C) congratulate 祝賀。
+                    </div>
+                    <div class="blank-item">
+                        <strong>8. 解答：(A) prevent</strong><br>
+                        線索：This can help to <span class="collocation">prevent</span> <span class="keyword">acne</span> <span class="collocation">from forming</span> on their skin.<br>
+                        <span class="strategy">學測考點與解題策略：</span>秒殺搭配題！看到空格後方出現 <span class="collocation">O + from + V-ing</span>，立刻鎖定 <span class="collocation">prevent / stop / keep + O + from + V-ing</span>（防止…發生）。<br>
+                        干擾項：(B) identify 辨識 (C) govern 統治 (D) resolve 解決。
+                    </div>
+                    <div class="blank-item">
+                        <strong>9. 解答：(C) defense</strong><br>
+                        線索：Another important tip is to <span class="keyword">use sunscreen</span> every day. It <span class="collocation">provides an effective defense against</span> the sun's <span class="keyword">harmful rays</span>.<br>
+                        <span class="strategy">學測考點與解題策略：</span>由前句 <span class="keyword">sunscreen</span>（防曬乳）與後句介系詞 <span class="collocation">against harmful rays</span>（對抗有害紫外線），對應搭配詞 <span class="collocation">provide a defense against</span>（提供對…的防禦）。<br>
+                        干擾項：(A) journey 旅程 (B) harvest 收成 (D) pioneer 先驅。
+                    </div>
+                    <div class="blank-item">
+                        <strong>10. 解答：(A) warn against sleeping with makeup on</strong><br>
+                        線索：Experts also <span class="keyword">warn against sleeping with makeup on</span>. <span class="keyword">Doing so will block skin pores</span>, which can lead to acne.<br>
+                        <span class="strategy">學測考點與解題策略：</span>學測最愛考「承上啟下代名詞推論」！下一句主詞 <span class="keyword">Doing so</span>（這樣做）會導致「阻塞毛孔並長痘痘」，因此第 10 格必須填入一個會阻塞毛孔的不良習慣，即「警告不要帶妝睡覺」（<span class="collocation">warn against + V-ing</span>）。<br>
+                        干擾項：(B) 順便在藥妝店買維他命 (C) 決定哪個品牌最受歡迎 (D) 已知力量會增強（皆無法與「阻塞毛孔」銜接）。
+                    </div>
+                </div>
+            </div>
+        </details>
+
+        <!-- III. 閱讀理解 Q11-13 -->
+        <details>
+            <summary>III. 閱讀理解 Reading Comprehension (第 11–13 題－復仇者聯盟起源)</summary>
+            <div class="content">
+                <div class="transcript">
+                    <strong>【文章架構導覽】</strong><br>
+                    • <strong>第 1 段：</strong>Jason 回信給 Clara，推薦大家看《復仇者聯盟：末日之戰》並介紹其電影與漫畫。<br>
+                    • <strong>第 2 段：</strong>1960 年代初期 DC 與 Marvel 激烈競爭，DC 以《正義聯盟》大獲成功。<br>
+                    • <strong>第 3 段：</strong>Marvel 頂尖員工 Stan Lee 與 Jack Kirby 構思出全新英雄團隊《復仇者聯盟》。<br>
+                    • <strong>第 4 段：</strong>1963 年推出漫畫系列，角色間的爭執與性格衝突反而讓讀者覺得更像真人而大賣。<br>
+                    • <strong>第 5–6 段：</strong>2008 年《鋼鐵人》開啟電影宇宙，系列電影廣受全球影迷期待。
+                </div>
+                <div class="analysis">
+                    <div class="blank-item">
+                        <strong>11. 解答：(A) They were fierce competitors.</strong><br>
+                        • <span class="strategy">正確選項出處：</span><strong>第 2 段第 1–2 行</strong> — <em>"In the early 1960s, the two main comic book publishers in the U.S. were DC Comics and Marvel Comics. <span class="keyword">They battled each other for the dominant position</span> in the comic book market."</em><br>
+                        • <span class="strategy">解題策略（同義字替換）：</span>原文的 <span class="keyword">battled each other for the dominant position</span>（為了市場主導地位彼此交戰）即等同於選項 (A) 的 <span class="keyword">fierce competitors</span>（激烈的競爭對手）。<br>
+                        • <span class="strategy">其餘 3 個錯誤選項更正：</span><br>
+                        &nbsp;&nbsp;❌ <strong>(B) They had numerous failures.</strong>（他們經歷無數失敗）<br>
+                        &nbsp;&nbsp;👉 <strong>更正：</strong>原文第 2 段第 2–3 行與第 4 段第 6 行皆強調兩家公司獲得巨大成功（<em>DC Comics had found great success... / the series found great success</em>），應更正為 <strong>They both achieved great success.</strong><br>
+                        &nbsp;&nbsp;❌ <strong>(C) They shared writers and artists.</strong>（他們共用作家與畫家）<br>
+                        &nbsp;&nbsp;👉 <strong>更正：</strong>原文並未提及共用創作者，第 3 段第 1–2 行明確指出 Stan Lee 與 Jack Kirby 是 Marvel 旗下的頂尖員工（<em>Two of its top employees</em>），應更正為 <strong>Marvel had its own top employees, Stan Lee and Jack Kirby, create the Avengers.</strong><br>
+                        &nbsp;&nbsp;❌ <strong>(D) They broke government rules.</strong>（他們違反政府法規）<br>
+                        &nbsp;&nbsp;👉 <strong>更正：</strong>原文完全未提及違法情事（屬無中生有干擾項），應更正為 <strong>They competed fiercely for the dominant position in the comic book market.</strong>
+                    </div>
+
+                    <div class="blank-item">
+                        <strong>12. 解答：第 1 格 <span class="keyword">clash</span> ／ 第 2 格 <span class="keyword">conflicts</span>（原文同義線索：disputes）</strong><br>
+                        題目：In Avengers comic book stories, the characters often <span class="keyword">clash</span> with one another. These <span class="keyword">conflicts</span> make the characters seem <span class="keyword">closer to reality</span>.<br>
+                        • <span class="strategy">尋找線索與解題策略（混合題摘要填空）：</span><br>
+                        1. <strong>定位段落：</strong>用題幹結尾關鍵片語 <span class="keyword">seem closer to reality</span>（看起來更貼近現實）回原文掃描，立即鎖定<strong>第 4 段第 3–5 行</strong>的同義改寫句：<span class="keyword">made them seem more like real people</span>。<br>
+                        2. <strong>第 1 格推論與詞性轉換：</strong>前一句提到 <em>"Their personality <span class="keyword">clashes</span> interested comic book fans"</em>，原文中 <span class="collocation">clashes</span> 是複數名詞；但題目空格位於主詞 <code>the characters</code> 與頻率副詞 <code>often</code> 之後，且後方接 <code>with one another</code>，需改為<strong>原形動詞</strong> <span class="keyword">clash</span>（搭配 <span class="collocation">clash with</span> 與…起衝突）。<br>
+                        3. <strong>第 2 格推論：</strong><code>These _____</code> 指涉前句角色間的衝突，對照原文第 4 段第 4 行 <em>"also on their <span class="keyword">disputes</span>"</em>（爭執）與 <em>"personality <span class="keyword">clashes</span>"</em>（性格衝突），依語意與詞性（複數名詞）填入同義名詞 <span class="keyword">conflicts</span>（或依原文用字 <code>disputes</code>）。
+                    </div>
+
+                    <div class="blank-item">
+                        <strong>13. 解答：<span class="keyword">Avengers movies and comic books</span></strong><br>
+                        題目：What does the word "<strong>them</strong>" in paragraph one refer to?<br>
+                        • <span class="strategy">指代題解題策略（向前就近尋找先行詞）：</span><br>
+                        1. 回到<strong>第 1 段第 1–2 行</strong>：<em>"From your e-mail, I gather that none of you have seen any <span class="keyword">Avengers movies</span> before or read <span class="keyword">the comic books</span>. Let me introduce <span class="keyword">them</span> to you."</em><br>
+                        2. 先判斷代名詞數與格：<code>them</code> 為<strong>複數受格</strong>，因此必須往前找複數名詞受詞。<br>
+                        3. 前一句並列了兩項受詞——<code>Avengers movies</code>（復仇者聯盟電影）與 <code>the comic books</code>（漫畫書），作者說「讓我向你們介紹它們」，故 <code>them</code> 完整指代 <strong>Avengers movies and comic books</strong>。
+                    </div>
+                </div>
+            </div>
+        </details>
+
+        <!-- IV. 翻譯題 Q14-15 -->
+        <details>
+            <summary>IV. 中譯英 Translation (第 14–15 題)</summary>
+            <div class="content">
+                <div class="analysis">
+                    <div class="blank-item">
+                        <strong>14. 題目：這份熱門菜單上的某些菜色辣到我吃不了。(Some... too... to...)</strong><br>
+                        <div class="answer" style="margin-top:6px;">參考答案：Some of the dishes on this popular menu are too spicy for me to eat.</div>
+                        • <span class="strategy">學測翻譯考點：</span><br>
+                        1. 主詞結構：<span class="collocation">Some of the + 複數名詞</span>（某些…），搭配複數 be 動詞 <code>are</code>。<br>
+                        2. 句型運用：<span class="collocation">too + adj. + for sb. + to V</span>（對某人來說太…以致於無法…），注意 <code>to eat</code> 後方不可再加 <code>them</code>（因主詞 <code>dishes</code> 即為 <code>eat</code> 的受詞）。
+                    </div>
+                    <div class="blank-item">
+                        <strong>15. 題目：Jamie 露出笑容，彷彿她知道老師問題的答案。(... as if...)</strong><br>
+                        <div class="answer" style="margin-top:6px;">參考答案：Jamie smiled as if she knew the answer to the teacher's question.</div>
+                        • <span class="strategy">學測翻譯考點：</span><br>
+                        1. 連接詞與時態：<span class="collocation">as if</span>（彷彿、好像）引導副詞子句，配合主要子句過去式 <code>smiled</code> 及假設語氣，子句動詞使用過去式 <span class="keyword">knew</span>。<br>
+                        2. 介系詞搭配：「…的答案」固定使用 <span class="collocation">the answer to + N</span>，切勿誤用 <code>of</code>。
+                    </div>
+                </div>
+            </div>
+        </details>
+
+    </div>
+
+    <div class="vocab-toast" id="vocab-toast"></div>
+
+    <script>
+        (function() {
+            const EXAM_STORAGE_KEY = 'studio_classroom_2026_w2_dec14_18';
+            const interactiveNodes = Array.from(document.querySelectorAll('[data-vocab-id]'));
+            const uniqueIds = Array.from(new Set(interactiveNodes.map(el => el.dataset.vocabId)));
+            const totalWords = uniqueIds.length;
+
+            const counterEl = document.getElementById('stamp-counter');
+            const cardStatusEl = document.getElementById('card-stamp-status');
+            const progressFill = document.getElementById('progress-fill');
+            const stampHint = document.getElementById('stamp-hint');
+            const lockedBanner = document.getElementById('reading-locked-banner');
+            const unlockedBanner = document.getElementById('reading-unlocked-banner');
+            const remainingEl = document.getElementById('remaining-count');
+            const readingWrapper = document.getElementById('reading-section-wrapper');
+            const toastEl = document.getElementById('vocab-toast');
+            let toastTimer = null;
+
+            let collectedSet = new Set();
+            try {
+                const saved = JSON.parse(localStorage.getItem(EXAM_STORAGE_KEY) || '[]');
+                if (Array.isArray(saved)) {
+                    saved.forEach(id => {
+                        if (uniqueIds.includes(id)) collectedSet.add(id);
+                    });
+                }
+            } catch (e) {
+                collectedSet = new Set();
+            }
+
+            function speakWord(word) {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    const utter = new SpeechSynthesisUtterance(word);
+                    utter.lang = 'en-US';
+                    utter.rate = 0.9;
+                    window.speechSynthesis.speak(utter);
+                }
+            }
+
+            function showToast(text) {
+                toastEl.textContent = text;
+                toastEl.classList.add('show');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toastEl.classList.remove('show');
+                }, 2200);
+            }
+
+            function updateUI() {
+                interactiveNodes.forEach(node => {
+                    const id = node.dataset.vocabId;
+                    if (collectedSet.has(id)) {
+                        node.classList.add('collected');
+                    }
+                });
+
+                const collectedCount = collectedSet.size;
+                counterEl.textContent = `${collectedCount} / ${totalWords}`;
+                if (cardStatusEl) {
+                    cardStatusEl.textContent = `${collectedCount} / ${totalWords}`;
+                }
+
+                const percent = totalWords === 0 ? 100 : Math.round((collectedCount / totalWords) * 100);
+                progressFill.style.width = `${percent}%`;
+
+                const remaining = Math.max(0, totalWords - collectedCount);
+                remainingEl.textContent = remaining;
+
+                if (remaining === 0) {
+                    lockedBanner.style.display = 'none';
+                    unlockedBanner.style.display = 'block';
+                    readingWrapper.classList.remove('reading-content-locked');
+                    stampHint.textContent = '✅ 已集滿 24 個聽力單字發音，Part 2 閱讀解析已自動解鎖！';
+                } else {
+                    lockedBanner.style.display = 'block';
+                    unlockedBanner.style.display = 'none';
+                    readingWrapper.classList.add('reading-content-locked');
+                }
+            }
+
+            interactiveNodes.forEach(node => {
+                const id = node.dataset.vocabId;
+                const word = node.dataset.word || node.textContent.trim();
+                const meaning = node.dataset.meaning || '';
+
+                node.addEventListener('click', () => {
+                    speakWord(word);
+                    const isNew = !collectedSet.has(id);
+                    collectedSet.add(id);
+                    try {
+                        localStorage.setItem(EXAM_STORAGE_KEY, JSON.stringify(Array.from(collectedSet)));
+                    } catch (e) {}
+                    updateUI();
+                    const bonusMsg = isNew ? ' (+1 點！)' : '';
+                    showToast(meaning ? `🔊 ${word}：${meaning}${bonusMsg}` : `🔊 ${word}${bonusMsg}`);
+                });
+            });
+
+            updateUI();
+        })();
+    </script>
+</body>
+</html>
